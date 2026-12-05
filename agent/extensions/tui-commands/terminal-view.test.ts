@@ -33,13 +33,13 @@ test("wraps the PTY view in a Pi overlay frame", async () => {
   const theme = { fg: (_color: string, value: string) => value } as unknown as Theme;
   const received: string[] = [];
   const pty = { write(data: string) { received.push(data); }, resize() {} } as unknown as IPty;
-  const overlay = new TerminalOverlay(tui, theme, "lazygit", terminal, pty);
+  const overlay = new TerminalOverlay(tui, theme, "lazygit", terminal, pty, () => {});
 
   const frame = overlay.render(60);
   assert.equal(frame.length, 8);
   assert.ok(frame[0].startsWith("╭─ Pi · /lazygit"));
   assert.match(frame[1], /lazygit/);
-  assert.match(frame.at(-1)!, /quit the command to return to Pi/);
+  assert.match(frame.at(-1)!, /Ctrl\+Q to stop and return to Pi/);
   assert.equal(visibleWidth(frame[0]), 60);
   overlay.handleInput("q");
   assert.equal(received[0], "q");
@@ -49,6 +49,22 @@ test("wraps the PTY view in a Pi overlay frame", async () => {
   });
   assert.equal(received[1], "\x1b[<0;4;2M");
   assert.equal(mouseResult?.handled, true);
+  terminal.dispose();
+});
+
+test("Ctrl+Q stops the command without forwarding the key", () => {
+  const terminal = new Terminal({ cols: 10, rows: 2, allowProposedApi: true });
+  const tui = { terminal: { rows: 4 } } as unknown as TUI;
+  const theme = { fg: (_color: string, value: string) => value } as unknown as Theme;
+  const received: string[] = [];
+  let quitCount = 0;
+  const pty = { write(data: string) { received.push(data); }, resize() {} } as unknown as IPty;
+  const overlay = new TerminalOverlay(tui, theme, "vim", terminal, pty, () => quitCount++);
+
+  overlay.handleInput("\x11");
+  overlay.handleInput("\x1b[113;5u");
+  assert.equal(quitCount, 2);
+  assert.deepEqual(received, []);
   terminal.dispose();
 });
 

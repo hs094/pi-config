@@ -6,12 +6,14 @@ Personal configuration and tooling for the [pi coding agent](https://github.com/
 
 | Path | Contents |
 | --- | --- |
+| `agent/AGENTS.md` | Always-loaded agent instructions and pointers to detailed rules |
+| `agent/rules/workflow.md` | Workflow, edit-scope, and verification guidance |
+| `agent/rules/codemode.md` | Codemode/tool-use guidance |
+| `agent/rules/integrations/` | Scoped guidance for Jira, Notion, DBX, and Yaak |
 | `agent/settings.json` | Agent configuration: models, themes, packages, follow-up/steering modes |
-| `agent/AGENTS.md`, `agent/PYTHON.md` | Coding rules enforced for every session |
-| `agent/extensions/` | Custom pi extensions: `ask-user`, `background-terminals`, `copy-all`, `file-search`, `git-info`, `model-info`, `pi-permission-system`, `ui-customization` |
-| `agent/skills/` | 35+ curated skills: planning (`spec-driven-development`, `scoping-cutting`, `to-spec`, `grilling`), workflows (`implement`, `research`, `handoff`, `prototype`), review/debugging (`code-review`, `systematic-debugging`, `diagnosing-bugs`, `codebase-design`, `simplify`), plus TDD, wizard, writing-for-agents, and more |
-| `agent/themes/` | Custom theme (`github-dark-default`) |
-| `byte-pi-web/` | Companion web-tooling config |
+| `agent/extensions/` | Custom pi extensions |
+| `agent/skills/` | Curated skills |
+| `agent/themes/` | Custom themes |
 
 ## Install
 

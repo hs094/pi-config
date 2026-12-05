@@ -1,7 +1,9 @@
 {
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
   "mcpServers": {
     "dbx": {
-      "command": "~/.dbx/bin/dbx-mcp"
+      "command": "~/.dbx/bin/dbx-mcp",
+      "protocol": "2026-07-28"
     }
   }
 }

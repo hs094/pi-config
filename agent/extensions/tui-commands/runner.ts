@@ -14,6 +14,16 @@ const { Terminal } = require("@xterm/headless") as typeof import("@xterm/headles
 
 const registeredNames = new Set<string>();
 
+function killCommand(pty: IPty): void {
+  if (process.platform !== "win32") {
+    try {
+      process.kill(-pty.pid, "SIGKILL");
+      return;
+    } catch {}
+  }
+  pty.kill("SIGKILL");
+}
+
 export function registerTuiCommand(pi: ExtensionAPI, name: string, command: string): void {
   if (registeredNames.has(name)) return;
   registeredNames.add(name);
@@ -32,6 +42,7 @@ export function registerTuiCommand(pi: ExtensionAPI, name: string, command: stri
       let exitCode: number | undefined;
       let spawnError: unknown;
       let exited = false;
+      let aborted = false;
 
       try {
         await ctx.ui.custom<void>(
@@ -67,7 +78,10 @@ export function registerTuiCommand(pi: ExtensionAPI, name: string, command: stri
               done();
             });
 
-            return new TerminalOverlay(tui, theme, name, terminal, pty);
+            return new TerminalOverlay(tui, theme, name, terminal, pty, () => {
+              aborted = true;
+              killCommand(pty!);
+            });
           },
           {
             overlay: true,
@@ -77,7 +91,7 @@ export function registerTuiCommand(pi: ExtensionAPI, name: string, command: stri
       } catch (error) {
         spawnError ??= error;
       } finally {
-        if (!exited) pty?.kill();
+        if (!exited && pty) killCommand(pty);
         terminal?.dispose();
       }
 
@@ -86,11 +100,12 @@ export function registerTuiCommand(pi: ExtensionAPI, name: string, command: stri
         return;
       }
 
-      const msg =
-        exitCode === 0
+      const msg = aborted
+        ? `"${fullCmd}" stopped`
+        : exitCode === 0
           ? `"${fullCmd}" done`
           : `"${fullCmd}" exited with code ${exitCode}`;
-      ctx.ui.notify(msg, exitCode === 0 ? "info" : "error");
+      ctx.ui.notify(msg, aborted || exitCode === 0 ? "info" : "error");
     },
   });
 }

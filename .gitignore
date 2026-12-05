@@ -8,10 +8,7 @@ dist
 /agent/run-history.jsonl
 /agent/sessions
 /agent/usage-data
-/agent/observability/history.jsonl
-#/agent/auth.json
-/agent/observability/history.jsonl.71940.b27d56ae-7b6a-42e5-81a1-2c473e70ecb9.tmp
-#/agent/auth.json
+/agent/observability
 /agent/models-store.json
 /agent/mcp-cache.json
 /agent/mcp-onboarding.json
@@ -19,11 +16,11 @@ dist
 /agent/usage-cache.json
 /agent/auth.json
 /agent/bin/pi
-/agent/install/
 /agent/mcp-auth.json
 /agent/trust.json
 /agent/extensions/pi-harness/look-visits.json
 /agent/web-search-cache
 /agent/crashes.json
 /agent/state/pi-undo-redo
-/agent/install/managed-install.json
+/agent/bin
+/agent/install

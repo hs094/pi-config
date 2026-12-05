@@ -69,13 +69,15 @@ export class TerminalOverlay implements Component, Focusable {
   private readonly name: string;
   private readonly terminal: Terminal;
   private readonly pty: IPty;
+  private readonly onQuit: () => void;
 
-  constructor(tui: TUI, theme: Theme, name: string, terminal: Terminal, pty: IPty) {
+  constructor(tui: TUI, theme: Theme, name: string, terminal: Terminal, pty: IPty, onQuit: () => void) {
     this.tui = tui;
     this.theme = theme;
     this.name = name;
     this.terminal = terminal;
     this.pty = pty;
+    this.onQuit = onQuit;
   }
 
   render(width: number): string[] {
@@ -87,7 +89,7 @@ export class TerminalOverlay implements Component, Focusable {
     }
 
     const title = truncateToWidth(` Pi · /${this.name} `, Math.max(0, width - 3));
-    const footer = truncateToWidth(" quit the command to return to Pi ", Math.max(0, width - 3));
+    const footer = truncateToWidth(" Ctrl+Q to stop and return to Pi ", Math.max(0, width - 3));
     const topFill = Math.max(0, width - visibleWidth(title) - 3);
     const bottomFill = Math.max(0, width - visibleWidth(footer) - 3);
     const top = `╭─${title}${"─".repeat(topFill)}╮`;
@@ -105,6 +107,10 @@ export class TerminalOverlay implements Component, Focusable {
   }
 
   handleInput(data: string): void {
+    if (data.includes("\x11") || /\x1b\[113;5(?::\d+)?u/.test(data)) {
+      this.onQuit();
+      return;
+    }
     this.pty.write(data);
   }
 
