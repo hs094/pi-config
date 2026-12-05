@@ -327,6 +327,11 @@ export default function askUser(pi: ExtensionAPI) {
               uiSignal.removeEventListener("abort", cancel);
             },
           };
+        }, {
+          blocked: {
+            kind: "question",
+            message: params.question,
+          },
         });
 
       pi.events.emit("herdr:blocked", { active: true, label: params.question });
