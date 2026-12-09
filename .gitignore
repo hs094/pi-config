@@ -24,3 +24,4 @@ dist
 /agent/state/pi-undo-redo
 /agent/bin
 /agent/install
+/agent/extensions/tui-commands/annotations.sqlite*

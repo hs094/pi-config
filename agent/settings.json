@@ -19,7 +19,8 @@
     "npm:@adeildo/pi-look",
     "npm:pi-better",
     "npm:pi-goal",
-    "https://github.com/hs094/bg-terminals"
+    "https://github.com/hs094/bg-terminals",
+    "npm:@injaneity/pi-computer-use"
   ],
   "quietStartup": true,
   "theme": "github-dark-default",

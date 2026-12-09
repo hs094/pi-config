@@ -5,7 +5,7 @@ import { CURSOR_MARKER, visibleWidth } from "@earendil-works/pi-tui";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { TUI } from "@earendil-works/pi-tui";
 import type { IPty } from "node-pty";
-import { renderTerminalRow, TerminalOverlay } from "./terminal-view.ts";
+import { renderTerminalRow, terminalBackground, TerminalOverlay } from "./terminal-view.ts";
 
 const require = createRequire(import.meta.url);
 const { Terminal } = require("@xterm/headless") as typeof import("@xterm/headless");
@@ -68,6 +68,58 @@ test("Ctrl+Q stops the command without forwarding the key", () => {
   terminal.dispose();
 });
 
+test("Ctrl+G then C opens the annotation action without forwarding editor input", () => {
+  const terminal = new Terminal({ cols: 10, rows: 2, allowProposedApi: true });
+  const tui = { terminal: { rows: 4 } } as unknown as TUI;
+  const received: string[] = [];
+  let annotations = 0;
+  const pty = { write(data: string) { received.push(data); }, resize() {} } as unknown as IPty;
+  const overlay = new TerminalOverlay(tui, { fg: (_color: string, value: string) => value } as unknown as Theme, "nvim", terminal, pty, () => {}, async () => { annotations++; return {}; });
+  overlay.handleInput("\x07");
+  overlay.handleInput("c");
+  assert.equal(annotations, 1);
+  assert.deepEqual(received, []);
+  terminal.dispose();
+});
+
+test("annotation form saves the captured editor location without using a Pi dialog", async () => {
+  const terminal = new Terminal({ cols: 30, rows: 8, allowProposedApi: true });
+  const tui = { terminal: { rows: 10 }, requestRender() {} } as unknown as TUI;
+  const pty = { write() {}, resize() {} } as unknown as IPty;
+  let saved: unknown[] | undefined;
+  const theme = { fg: (_color: string, value: string) => value, bold: (value: string) => value } as unknown as Theme;
+  const overlay = new TerminalOverlay(
+    tui, theme, "nvim", terminal, pty, () => {},
+    async () => ({ file: "/project/main.ts", line: 17 }),
+    (file, line, comment) => { saved = [file, line, comment]; },
+  );
+  overlay.handleInput("\x07");
+  overlay.handleInput("C");
+  await Promise.resolve();
+  assert.match(overlay.render(80).join("\n"), /Draft note/);
+  overlay.handleInput("Needs a test");
+  overlay.handleInput("\x13");
+  assert.deepEqual(saved, ["/project/main.ts", 17, "Needs a test"]);
+  terminal.dispose();
+});
+
+test("Escape cancels the annotation editor and returns input to the terminal", async () => {
+  const terminal = new Terminal({ cols: 30, rows: 8, allowProposedApi: true });
+  const tui = { terminal: { rows: 10 }, requestRender() {} } as unknown as TUI;
+  const received: string[] = [];
+  const pty = { write(data: string) { received.push(data); }, resize() {} } as unknown as IPty;
+  const theme = { fg: (_color: string, value: string) => value, bold: (value: string) => value } as unknown as Theme;
+  const overlay = new TerminalOverlay(tui, theme, "nvim", terminal, pty, () => {}, async () => ({ file: "/project/main.ts", line: 17 }), () => {});
+  overlay.handleInput("\x07");
+  overlay.handleInput("C");
+  await Promise.resolve();
+  overlay.handleInput("\x1b");
+  overlay.handleInput("x");
+  assert.deepEqual(received, ["x"]);
+  assert.doesNotMatch(overlay.render(80).join("\n"), /Draft note/);
+  terminal.dispose();
+});
+
 test("runs an interactive command in a foreground PTY", async () => {
   const pty = spawn("/bin/sh", ["-c", "printf PTY_OK"], {
     cols: 80,
@@ -82,4 +134,67 @@ test("runs an interactive command in a foreground PTY", async () => {
     pty.onExit(() => resolve());
   });
   assert.match(output, /PTY_OK/);
+});
+
+test("draft follows selected terminal row and its Cancel button dismisses it", async () => {
+  const terminal = new Terminal({ cols: 78, rows: 14, allowProposedApi: true });
+  await new Promise<void>((resolve) => terminal.write("first\r\nselected\r\nnext\x1b[2;1H", resolve));
+  const tui = { terminal: { rows: 16 }, requestRender() {} } as unknown as TUI;
+  const received: string[] = [];
+  const pty = { write(data: string) { received.push(data); }, resize() {} } as unknown as IPty;
+  const theme = { fg: (_color: string, value: string) => value, bold: (value: string) => value } as unknown as Theme;
+  const overlay = new TerminalOverlay(tui, theme, "nvim", terminal, pty, () => {}, async () => ({ file: "/src/file.ts", line: 5 }), () => {});
+  overlay.handleInput("\x07");
+  overlay.handleInput("C");
+  await Promise.resolve();
+  const rows = overlay.render(80);
+  const selectedRow = rows.findIndex((line) => line.includes("selected"));
+  const draftRow = rows.findIndex((line) => line.includes("Draft note - file.ts R5"));
+  const nextRow = rows.findIndex((line) => line.includes("next"));
+  assert.equal(selectedRow, 2);
+  assert.match(rows[1]!, /first/);
+  assert.equal(draftRow, selectedRow + 1);
+  assert.ok(nextRow > draftRow);
+  const buttonRow = rows.findIndex((line) => line.includes("Cancel (Esc)"));
+  assert.ok(buttonRow > draftRow);
+  const x = rows[buttonRow]!.indexOf("Cancel (Esc)");
+  overlay.handleMouse({ type: "press", button: "left", x, y: buttonRow, screenX: x, screenY: buttonRow, width: 80, height: 16, shift: false, alt: false, ctrl: false });
+  overlay.handleInput("x");
+  assert.deepEqual(received, ["x"]);
+  terminal.dispose();
+});
+
+test("draft near bottom scrolls only enough to keep selected row and controls visible", async () => {
+  const terminal = new Terminal({ cols: 78, rows: 14, allowProposedApi: true });
+  await new Promise<void>((resolve) => terminal.write("top\x1b[12;1Hselected\x1b[12;1H", resolve));
+  const tui = { terminal: { rows: 16 }, requestRender() {} } as unknown as TUI;
+  const pty = { write() {}, resize() {} } as unknown as IPty;
+  const theme = { fg: (_color: string, value: string) => value, bold: (value: string) => value } as unknown as Theme;
+  const overlay = new TerminalOverlay(tui, theme, "nvim", terminal, pty, () => {}, async () => ({ file: "/src/file.ts", line: 12 }), () => {});
+  overlay.handleInput("\x07");
+  overlay.handleInput("C");
+  await Promise.resolve();
+  const rows = overlay.render(80);
+  const selected = rows.findIndex((line) => line.includes("selected"));
+  const draft = rows.findIndex((line) => line.includes("Draft note - file.ts R12"));
+  assert.ok(selected > 0);
+  assert.equal(draft, selected + 1);
+  assert.ok(rows.some((line) => line.includes("Cancel (Esc)")));
+  terminal.dispose();
+});
+
+
+test("draft inherits editor background instead of a dark default fill", async () => {
+  const terminal = new Terminal({ cols: 78, rows: 14, allowProposedApi: true });
+  await new Promise<void>((resolve) => terminal.write("\x1b[48;2;31;36;52m\x1b[2J\x1b[1;1H", resolve));
+  assert.equal(terminalBackground(terminal), "\x1b[48;2;31;36;52m");
+  const tui = { terminal: { rows: 16 }, requestRender() {} } as unknown as TUI;
+  const theme = { fg: (_color: string, value: string) => value, bold: (value: string) => value } as unknown as Theme;
+  const pty = { write() {}, resize() {} } as unknown as IPty;
+  const overlay = new TerminalOverlay(tui, theme, "nvim", terminal, pty, () => {}, async () => ({ file: "f", line: 1 }), () => {});
+  overlay.handleInput("\x07");
+  overlay.handleInput("C");
+  await Promise.resolve();
+  assert.ok(overlay.render(80).some((row) => row.includes("Draft note") && row.includes("\x1b[48;2;31;36;52m")));
+  terminal.dispose();
 });

@@ -29,7 +29,7 @@
   "scripts": {
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test --experimental-strip-types terminal-view.test.ts",
+    "test": "node --test --experimental-strip-types terminal-view.test.ts annotations.test.ts",
     "postinstall": "node scripts/fix-pty-helper.cjs"
   },
   "files": [

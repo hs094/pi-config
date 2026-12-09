@@ -17,12 +17,13 @@
 
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { KNOWN_TOOLS, loadConfig, saveConfig, binaryExists } from './config.js';
-import { registerTuiCommand, syncEnabled } from './runner.js';
+import { registerAnnotationCommand, registerTuiCommand, syncEnabled } from './runner.js';
 import { showManager } from './ui.js';
 
 export default function (pi: ExtensionAPI) {
   let config = loadConfig();
   syncEnabled(pi, config.enabled, KNOWN_TOOLS, config.customs);
+  registerAnnotationCommand(pi);
 
   pi.registerCommand('tuicmd', {
     description: 'Manage TUI commands (interactive UI)',
