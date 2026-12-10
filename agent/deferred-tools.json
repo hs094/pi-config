@@ -1,0 +1,8 @@
+{
+  "alwaysActive": [
+    "read",
+    "bash",
+    "edit",
+    "codemode"
+  ]
+}

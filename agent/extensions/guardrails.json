@@ -1,0 +1,56 @@
+{
+  "$schema": "https://unpkg.com/@aliou/pi-guardrails@0.24.1/schema.json",
+  "applyBuiltinDefaults": true,
+  "version": "0.24.1",
+  "onboarding": {
+    "completed": true,
+    "completedAt": "2026-12-06T05:33:25.622Z",
+    "version": "0.24.1"
+  },
+  "policies": {
+    "rules": [
+      {
+        "id": "all-env-files",
+        "description": "Protect all .env* files",
+        "patterns": [
+          { "pattern": ".env*" }
+        ],
+        "protection": "noAccess",
+        "onlyIfExists": true,
+        "blockMessage": "Access to {file} is blocked because it matches the protected .env* file pattern.",
+        "allowedPatterns": [
+          { "pattern": ".env.example" }
+        ]
+      },
+      {
+        "id": "aws-credentials",
+        "description": "Block access to AWS configuration and credentials",
+        "patterns": [
+          { "pattern": "~/.aws" },
+          { "pattern": "~/.aws/**" }
+        ],
+        "protection": "noAccess",
+        "onlyIfExists": true
+      },
+      {
+        "id": "ssh-credentials",
+        "description": "Block access to SSH configuration and keys",
+        "patterns": [
+          { "pattern": "~/.ssh" },
+          { "pattern": "~/.ssh/**" }
+        ],
+        "protection": "noAccess",
+        "onlyIfExists": true
+      }
+    ]
+  },
+  "permissionGate": {
+    "autoDenyPatterns": [
+      {
+        "pattern": "(?=.*\\b(?:cat|grep)\\b)(?=.*(?:^|[\\s\\\"'=/:])\\.env(?!\\.example(?:$|[\\s\\\"'`,/]))[^\\s\\\"'`,/]*(?:$|[\\s\\\"'`,/]))[\\s\\S]*",
+        "regex": true,
+        "description": "Bash cat/grep commands targeting .env* files are blocked, except .env.example."
+      }
+    ]
+  }
+}

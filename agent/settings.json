@@ -1,14 +1,51 @@
 {
-  "lastChangelogVersion": "1.8.0",
   "defaultProvider": "openai-codex",
+  "codemode": {
+    "inlineBudget": 0,
+    "mode": "on"
+  },
+  "collapseChangelog": true,
+  "compaction": {
+    "enabled": true
+  },
   "defaultModel": "gpt-6-luna",
+  "defaultProjectTrust": "always",
   "defaultThinkingLevel": "high",
   "defaultTools": [
-    "+codemode"
+    "+codemode",
+    "-tool_search",
+    "-write"
   ],
-  "codemode": {
-    "mode": "only",
-    "inlineBudget": 2000
+  "doubleEscapeAction": "tree",
+  "enabledModels": [
+    "openai/gpt-6-luna",
+    "openai/gpt-6.1-terra"
+  ],
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:@aliou/pi-guardrails\",\"scope\":\"user\"}": "0.24.1",
+    "{\"source\":\"npm:pi-better\",\"scope\":\"user\"}": "0.2.0",
+    "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.10.0",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-deferred-context-engine\",\"scope\":\"user\"}": "0.6.1"
+  },
+  "followUpMode": "one-at-a-time",
+  "fullscreenScrollbar": "auto",
+  "lastChangelogVersion": "1.9.1",
+  "markdown": {
+    "mermaid": "streaming"
+  },
+  "notices": {
+    "cacheMisses": true,
+    "cacheWarming": true,
+    "compactionCosts": true,
+    "reasoningDrops": true
+  },
+  "outputLimits": {
+    "maxBytes": 8192,
+    "maxLines": 300,
+    "tailTools": [
+      "bash"
+    ]
   },
   "packages": [
     "npm:pi-rewind",
@@ -20,49 +57,18 @@
     "npm:pi-better",
     "npm:pi-goal",
     "https://github.com/hs094/bg-terminals",
-    "npm:@injaneity/pi-computer-use"
+    "npm:@injaneity/pi-computer-use",
+    "npm:pi-deferred-context-engine"
   ],
   "quietStartup": true,
-  "theme": "github-dark-default",
-  "collapseChangelog": true,
   "showHardwareCursor": true,
   "steeringMode": "one-at-a-time",
   "terminal": {
     "showTerminalProgress": true
   },
-  "treeFilterMode": "all",
-  "defaultProjectTrust": "always",
-  "tuiMode": "fullscreen",
-  "enabledModels": [
-    "openai/gpt-6-luna",
-    "openai/gpt-6.1-terra"
-  ],
-  "compaction": {
-    "enabled": true
-  },
-  "markdown": {
-    "mermaid": "streaming"
-  },
-  "doubleEscapeAction": "tree",
-  "outputLimits": {
-    "maxLines": 300,
-    "maxBytes": 8192,
-    "tailTools": [
-      "bash"
-    ]
-  },
-  "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
-    "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.9.1",
-    "{\"source\":\"npm:pi-better\",\"scope\":\"user\"}": "0.2.0"
-  },
-  "followUpMode": "one-at-a-time",
+  "theme": "github-dark-default",
   "transport": "auto",
-  "fullscreenScrollbar": "auto",
-  "notices": {
-    "cacheMisses": true,
-    "cacheWarming": true,
-    "compactionCosts": true,
-    "reasoningDrops": true
-  }
+  "treeFilterMode": "all",
+  "tuiMode": "fullscreen",
+  "radiusIntroShown": false
 }

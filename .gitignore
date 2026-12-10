@@ -1,6 +1,5 @@
 node_modules
 dist
-/agent/ayu/checkpoints/sessions
 /agent/extensions/pi-permission-system/logs/pi-permission-system-permission-review.jsonl
 /agent/models.json
 /agent/models-store.json

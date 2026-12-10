@@ -3,7 +3,8 @@
   "mcpServers": {
     "dbx": {
       "command": "~/.dbx/bin/dbx-mcp",
-      "protocol": "2026-07-28"
+      "protocol": "2026-07-28",
+      "exposure": "direct"
     }
   }
 }
