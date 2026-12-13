@@ -3,8 +3,16 @@
   "mcpServers": {
     "dbx": {
       "command": "~/.dbx/bin/dbx-mcp",
-      "protocol": "2026-07-28",
-      "exposure": "direct"
+      "exposure": "codemode"
+    },
+    "hex": {
+      "command": "hex",
+      "args": ["mcp"],
+      "exposure": "codemode"
+    },
+    "notion": {
+      "url": "https://mcp.notion.com/mcp",
+      "exposure": "codemode"
     }
   }
 }

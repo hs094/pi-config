@@ -26,6 +26,39 @@ test("renders ANSI colors and wide characters at the PTY row width", async () =>
   terminal.dispose();
 });
 
+test("forwards cursor keys using the terminal application-cursor mode", async () => {
+  const terminal = new Terminal({ cols: 20, rows: 3, allowProposedApi: true });
+  await new Promise<void>((resolve) => terminal.write("\x1b[?1h", resolve));
+  const received: string[] = [];
+  const pty = { write(data: string) { received.push(data); }, resize() {} } as unknown as IPty;
+  const overlay = new TerminalOverlay({ terminal: { rows: 5 } } as unknown as TUI,
+    { fg: (_color: string, value: string) => value } as unknown as Theme,
+    "zsh", terminal, pty, () => {});
+
+  overlay.handleInput("\x1b[D");
+  overlay.handleInput("\x1b[C");
+  overlay.handleInput("\x1b[57350;1u");
+  overlay.handleInput("\x1b[57351;1u");
+  overlay.handleInput("\x1b[1;1:1D");
+  overlay.handleInput("\x1b[1;1:1C");
+  assert.deepEqual(received, ["\x1bOD", "\x1bOC", "\x1bOD", "\x1bOC", "\x1bOD", "\x1bOC"]);
+  terminal.dispose();
+});
+
+test("mouse wheel scrolls terminal history when the child has no mouse mode", async () => {
+  const terminal = new Terminal({ cols: 20, rows: 2, scrollback: 20, allowProposedApi: true });
+  await new Promise<void>((resolve) => terminal.write("one\r\ntwo\r\nthree\r\nfour", resolve));
+  const tui = { terminal: { rows: 4 }, requestRender() {} } as unknown as TUI;
+  const overlay = new TerminalOverlay(tui, { fg: (_color: string, value: string) => value } as unknown as Theme,
+    "zsh", terminal, { write() {}, resize() {} } as unknown as IPty, () => {});
+  const before = terminal.buffer.active.viewportY;
+  const result = overlay.handleMouse({ type: "wheel", button: "none", x: 2, y: 1, screenX: 2, screenY: 1,
+    width: 20, height: 4, shift: false, alt: false, ctrl: false, wheelDelta: -1 });
+  assert.ok(terminal.buffer.active.viewportY < before);
+  assert.equal(result?.handled, true);
+  terminal.dispose();
+});
+
 test("wraps the PTY view in a Pi overlay frame", async () => {
   const terminal = new Terminal({ cols: 58, rows: 6, allowProposedApi: true });
   await new Promise<void>((resolve) => terminal.write("lazygit\x1b[?1000h", resolve));

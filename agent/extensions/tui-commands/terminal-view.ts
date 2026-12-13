@@ -164,7 +164,17 @@ export class TerminalOverlay implements Component, Focusable {
       this.annotateArmed = true;
       return;
     }
-    this.pty.write(data);
+    // Pi's enhanced keyboard protocol can report arrows as CSI-u or CSI
+    // modifier sequences. Child shells expect the terminal's legacy arrow
+    // encoding instead (CSI, or SS3 in application-cursor mode).
+    const kittyArrow = data.match(/^\x1b\[(5735[0-3]);(?:\d+)(?::\d+)?u$/);
+    const csiArrow = data.match(/^\x1b\[(?:1;\d+(?::\d+)?)?([ABCD])$/);
+    const arrowCode = kittyArrow
+      ? ({ "57350": "D", "57351": "C", "57352": "A", "57353": "B" } as const)[kittyArrow[1] as "57350" | "57351" | "57352" | "57353"]
+      : csiArrow?.[1];
+    this.pty.write(arrowCode
+      ? `${this.terminal.modes.applicationCursorKeysMode ? "\x1bO" : "\x1b["}${arrowCode}`
+      : data);
   }
 
   private async openAnnotationForm(): Promise<void> {
@@ -294,6 +304,11 @@ export class TerminalOverlay implements Component, Focusable {
         if (event.x >= buttons.saveStart && event.x < buttons.cancelStart) this.handleAnnotationInput("\x13");
         else if (event.x >= buttons.cancelStart && event.x < buttons.end) this.handleAnnotationInput("\x1b");
       }
+      return { handled: true, focus: true };
+    }
+    if (event.type === "wheel" && this.terminal.modes.mouseTrackingMode === "none") {
+      this.terminal.scrollLines(event.wheelDelta && event.wheelDelta < 0 ? -3 : 3);
+      this.tui.requestRender();
       return { handled: true, focus: true };
     }
     const mode = this.terminal.modes.mouseTrackingMode;

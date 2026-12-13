@@ -18,8 +18,9 @@
   ],
   "doubleEscapeAction": "tree",
   "enabledModels": [
-    "openai/gpt-6-luna",
-    "openai/gpt-6.1-terra"
+    "openai-codex/gpt-6-luna",
+    "openai-codex/gpt-6.1-terra",
+    "openai-codex/gpt-6.3-astra"
   ],
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@aliou/pi-guardrails\",\"scope\":\"user\"}": "0.24.1",
@@ -30,7 +31,7 @@
   },
   "followUpMode": "one-at-a-time",
   "fullscreenScrollbar": "auto",
-  "lastChangelogVersion": "1.9.1",
+  "lastChangelogVersion": "1.10.0",
   "markdown": {
     "mermaid": "streaming"
   },
@@ -51,14 +52,14 @@
     "npm:pi-rewind",
     "npm:pi-web-access",
     "npm:pi-context-view",
-    "npm:pi-md-preview@0.5.0",
     "git:github.com/earendil-works/pi-review",
     "npm:@adeildo/pi-look",
     "npm:pi-better",
     "npm:pi-goal",
     "https://github.com/hs094/bg-terminals",
     "npm:@injaneity/pi-computer-use",
-    "npm:pi-deferred-context-engine"
+    "npm:pi-deferred-context-engine",
+    "npm:@aliou/pi-guardrails"
   ],
   "quietStartup": true,
   "showHardwareCursor": true,

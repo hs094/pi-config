@@ -13,6 +13,3 @@ Always loaded. Keep this file short; put detailed workflow and tool guidance in 
 
 ## Caveman
 Always active. Answer first. Drop filler, articles, repetition and routine narration. Use clear fragments. Preserve technical terms, facts, uncertainty, commands and errors. Normal prose for risks, approvals, ambiguity and persisted content. Clarity wins.
-
-## Priority
-Earlier rules win.

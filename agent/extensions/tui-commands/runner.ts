@@ -94,6 +94,8 @@ async function runInteractive(
 
   let pty: IPty | undefined;
   let terminal: HeadlessTerminal | undefined;
+  let ptyDataSubscription: { dispose(): void } | undefined;
+  let ptyExitSubscription: { dispose(): void } | undefined;
   let exitCode: number | undefined;
   let spawnError: unknown;
   let exited = false;
@@ -104,7 +106,7 @@ async function runInteractive(
       (tui, theme, _keybindings, done) => {
         const columns = Math.max(1, tui.terminal.columns - 2);
         const rows = Math.max(1, tui.terminal.rows - 2);
-        terminal = new Terminal({ cols: columns, rows, scrollback: 0, allowProposedApi: true });
+        terminal = new Terminal({ cols: columns, rows, scrollback: 10000, allowProposedApi: true });
         try {
           pty = spawn(process.env.SHELL || "/bin/sh", ["-c", fullCmd], {
             cols: columns, rows, cwd,
@@ -119,12 +121,10 @@ async function runInteractive(
           return { render: () => [], invalidate: () => {} };
         }
 
-        pty.onData((data) => terminal?.write(data, () => tui.requestRender()));
-        pty.onExit(({ exitCode: code }) => {
+        ptyDataSubscription = pty.onData((data) => terminal?.write(data, () => tui.requestRender()));
+        ptyExitSubscription = pty.onExit(({ exitCode: code }) => {
           exitCode = code;
           exited = true;
-          terminal?.dispose();
-          terminal = undefined;
           done();
         });
 
@@ -155,6 +155,8 @@ async function runInteractive(
     spawnError ??= error;
   } finally {
     if (!exited && pty) killCommand(pty);
+    ptyDataSubscription?.dispose();
+    ptyExitSubscription?.dispose();
     terminal?.dispose();
     endSession(sessionId);
     if (socketDir) rmSync(socketDir, { recursive: true, force: true });
