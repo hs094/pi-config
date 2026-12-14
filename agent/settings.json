@@ -58,8 +58,8 @@
     "npm:pi-goal",
     "https://github.com/hs094/bg-terminals",
     "npm:@injaneity/pi-computer-use",
-    "npm:pi-deferred-context-engine",
-    "npm:@aliou/pi-guardrails"
+    "npm:@aliou/pi-guardrails",
+    "git:github.com/hs094/pi-lazy-tools"
   ],
   "quietStartup": true,
   "showHardwareCursor": true,
