@@ -4,15 +4,6 @@
     "dbx": {
       "command": "~/.dbx/bin/dbx-mcp",
       "exposure": "codemode"
-    },
-    "hex": {
-      "command": "hex",
-      "args": ["mcp"],
-      "exposure": "codemode"
-    },
-    "notion": {
-      "url": "https://mcp.notion.com/mcp",
-      "exposure": "codemode"
     }
   }
 }
