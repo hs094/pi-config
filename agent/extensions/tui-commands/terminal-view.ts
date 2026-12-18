@@ -181,7 +181,7 @@ export class TerminalOverlay implements Component, Focusable {
     const anchorRow = this.terminal.buffer.active.cursorY;
     const location = await this.onAnnotate?.();
     if (!this.onSaveAnnotation) return;
-    const field = new Input({ placeholder: "path/to/file:line (optional)" });
+    const field = new Input({ placeholder: "reference or path:line (optional)" });
     if (location?.file) field.setValue(location.line ? `${location.file}:${location.line}` : location.file);
     const editorTheme: EditorTheme = {
       borderColor: (value) => this.theme.fg("warning", value),

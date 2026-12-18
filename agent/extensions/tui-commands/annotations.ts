@@ -21,6 +21,14 @@ export interface Annotation {
   createdAt: string;
 }
 
+export function formatAnnotationMessages(annotations: Array<Pick<Annotation, "file" | "line" | "comment">>): string {
+  const lines = annotations.map(({ file, line, comment }) => {
+    const location = file ? `${file}${line ? `:${line}` : ""}` : "interactive session";
+    return `* ${location}: ${comment}`;
+  });
+  return `Annotation Comments:\n${lines.join("\n")}`;
+}
+
 function database(): DatabaseSync {
   const dir = join(process.env.HOME || "/tmp", ".pi", "agent", "extensions", "tui-commands");
   mkdirSync(dir, { recursive: true });

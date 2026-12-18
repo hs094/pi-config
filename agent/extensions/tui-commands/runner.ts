@@ -10,7 +10,8 @@ import { join } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import type { IPty, spawn as SpawnPty } from "node-pty";
 import type { Terminal as HeadlessTerminal } from "@xterm/headless";
-import { addAnnotation, endSession, listAnnotations, listSessions, resumeSession, startSession, type Annotation, type TerminalSession } from "./annotations.js";
+import { addAnnotation, endSession, formatAnnotationMessages, listAnnotations, listSessions, resumeSession, startSession, type TerminalSession } from "./annotations.js";
+import { buildNvimAddAnnotationScript, buildNvimAnnotationScript } from "./nvim-annotations.js";
 import { TerminalOverlay, type TerminalAnnotationLocation } from "./terminal-view.js";
 
 const require = createRequire(import.meta.url);
@@ -40,27 +41,13 @@ function nvimLocation(socket: string): TerminalAnnotationLocation {
   return {};
 }
 
-function buildNvimAnnotationScript(annotations: Annotation[]): string {
-  const data = JSON.stringify(annotations.filter((item) => item.file && item.line).map((item) => ({
-    file: item.file, line: item.line, comment: item.comment.replace(/[\r\n]+/g, " "),
-  })));
-  return `local annotations = ${data}
-local namespace = vim.api.nvim_create_namespace("pi-terminal-annotations")
-vim.api.nvim_create_autocmd("BufReadPost", {
-  callback = function(event)
-    local filename = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(event.buf), ":p")
-    for _, item in ipairs(annotations) do
-      if filename == item.file then
-        vim.api.nvim_buf_set_extmark(event.buf, namespace, item.line - 1, 0, {
-          virt_text = {{ "  ● " .. item.comment, "DiagnosticWarn" }},
-          virt_text_pos = "eol",
-          priority = 200
-        })
-      end
-    end
-  end
-})
-`;
+function applyNvimAnnotation(socket: string, socketDir: string, file: string, line: number, comment: string): void {
+  const script = join(socketDir, "new-annotation.lua");
+  writeFileSync(script, buildNvimAddAnnotationScript({ file, line, comment }));
+  const escapedScript = script.replace(/'/g, "''");
+  execFileSync("nvim", ["--server", socket, "--remote-expr", `execute('luafile ' . fnameescape('${escapedScript}'))`], {
+    encoding: "utf8", timeout: 1500, stdio: ["ignore", "pipe", "ignore"],
+  });
 }
 
 async function runInteractive(
@@ -69,6 +56,7 @@ async function runInteractive(
   args: string,
   ctx: ExtensionCommandContext,
   reopen?: TerminalSession,
+  pi?: ExtensionAPI,
 ): Promise<void> {
   if (ctx.mode !== "tui") {
     ctx.ui.notify("Interactive commands require TUI mode", "error");
@@ -100,6 +88,7 @@ async function runInteractive(
   let spawnError: unknown;
   let exited = false;
   let aborted = false;
+  const savedAnnotations: Array<{ file?: string; line?: number; comment: string }> = [];
 
   try {
     await ctx.ui.custom<void>(
@@ -142,7 +131,13 @@ async function runInteractive(
           (file, line, comment) => {
             try {
               addAnnotation(sessionId, comment, file, line);
-              ctx.ui.notify("Annotation saved", "info");
+              savedAnnotations.push({ file, line, comment });
+              if (socket && socketDir && file && line) {
+                try { applyNvimAnnotation(socket, socketDir, file, line, comment); } catch (error) {
+                  ctx.ui.notify(`Saved note, but could not show it in Neovim: ${String(error)}`, "warning");
+                }
+              }
+              ctx.ui.notify("Comment saved; add more or exit the command to send all comments to Pi", "info");
             } catch (error) {
               ctx.ui.notify(`Could not save annotation: ${String(error)}`, "error");
             }
@@ -166,6 +161,20 @@ async function runInteractive(
     ctx.ui.notify(`Could not start ${name}: ${String(spawnError)}`, "error");
     return;
   }
+  if (savedAnnotations.length) {
+    const message = formatAnnotationMessages(savedAnnotations);
+    if (pi) {
+      try {
+        pi.sendUserMessage(message);
+        ctx.ui.notify("Annotation saved and sent to the Pi session", "info");
+      } catch (error) {
+        ctx.ui.notify(`Annotation saved, but could not send it to Pi: ${String(error)}`, "error");
+      }
+    } else {
+      ctx.ui.notify("Annotation saved", "info");
+    }
+    return;
+  }
   const msg = aborted
     ? `"${fullCmd}" stopped`
     : exitCode === 0
@@ -179,7 +188,7 @@ export function registerTuiCommand(pi: ExtensionAPI, name: string, command: stri
   registeredNames.add(name);
   pi.registerCommand(name, {
     description: `Run: ${command}`,
-    handler: (args, ctx) => runInteractive(name, command, args, ctx),
+    handler: (args, ctx) => runInteractive(name, command, args, ctx, undefined, pi),
   });
 }
 
@@ -221,7 +230,7 @@ export function registerAnnotationCommand(pi: ExtensionAPI): void {
         if (!action) return;
         if (action === "Reopen session") {
           const launch = sessionLaunchDetails(session);
-          await runInteractive(launch.name, launch.command, launch.args, ctx, session);
+          await runInteractive(launch.name, launch.command, launch.args, ctx, session, pi);
         } else {
           const items = listAnnotations(id);
           const details = items.length

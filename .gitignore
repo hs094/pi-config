@@ -24,3 +24,4 @@ dist
 /agent/bin
 /agent/install
 /agent/extensions/tui-commands/annotations.sqlite*
+/agent/mcp.local.json

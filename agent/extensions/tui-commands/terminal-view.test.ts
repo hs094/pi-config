@@ -136,6 +136,30 @@ test("annotation form saves the captured editor location without using a Pi dial
   terminal.dispose();
 });
 
+test("clicking Save persists the annotation callback", async () => {
+  const terminal = new Terminal({ cols: 30, rows: 8, allowProposedApi: true });
+  const tui = { terminal: { rows: 10 }, requestRender() {} } as unknown as TUI;
+  const saved: unknown[][] = [];
+  const overlay = new TerminalOverlay(
+    tui,
+    { fg: (_color: string, value: string) => value, bold: (value: string) => value } as unknown as Theme,
+    "nvim", terminal, { write() {}, resize() {} } as unknown as IPty, () => {},
+    async () => ({ file: "/project/main.ts", line: 17 }),
+    (file, line, comment) => saved.push([file, line, comment]),
+  );
+  overlay.handleInput("\x07");
+  overlay.handleInput("C");
+  await Promise.resolve();
+  overlay.handleInput("Needs a test");
+  const rows = overlay.render(80);
+  const buttonRow = rows.findIndex((row) => row.includes("Save (^S)"));
+  const x = rows[buttonRow]!.indexOf("Save (^S)");
+  overlay.handleMouse({ type: "press", button: "left", x, y: buttonRow, screenX: x, screenY: buttonRow,
+    width: 80, height: 10, shift: false, alt: false, ctrl: false });
+  assert.deepEqual(saved, [["/project/main.ts", 17, "Needs a test"]]);
+  terminal.dispose();
+});
+
 test("Escape cancels the annotation editor and returns input to the terminal", async () => {
   const terminal = new Terminal({ cols: 30, rows: 8, allowProposedApi: true });
   const tui = { terminal: { rows: 10 }, requestRender() {} } as unknown as TUI;

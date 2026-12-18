@@ -20,22 +20,26 @@ key to return to Pi. The overlay title identifies the active Pi command.
 ## Terminal annotations
 
 While an interactive command is open, press **Ctrl+G**, then **C** to add a
-comment without closing it. A multiline draft editor opens in the terminal overlay;
-press **Ctrl+S** to save, **Esc** (or **Ctrl+Q**) to cancel, and **Tab** to
-edit the location. The extension starts a session record for each interactive
-command and stores comments in
+comment without closing it. Add as many comments as needed; each **Ctrl+S** saves
+the comment and returns to the running command. Exit the command normally (or use
+**Ctrl+Q**) to return to Pi and send all session comments together. A multiline
+draft editor opens in the terminal overlay; press **Esc** (or **Ctrl+Q**) to
+cancel and **Tab** to edit the reference. The extension starts a session record
+for each interactive command and stores comments in
 `~/.pi/agent/extensions/tui-commands/annotations.sqlite`.
 
 The form appears inside the terminal overlay (not as a Pi-wide dialog). For the
 registered `/nvim` command, the extension launches Neovim with a private RPC
-socket and pre-fills the current file and cursor line. Other terminal apps show
-an optional `file:line` field. Use `/annotations` to browse sessions; choose a
-session to view its comments or reopen it. Reopened Neovim sessions render saved
-comments inline at their original file/line locations.
+socket and pre-fills the current file and cursor line. Other apps allow a manual
+reference, such as `file:line`; this also works for editors opened inside LazyGit,
+which do not expose the private Neovim socket. Use `/annotations` to browse
+sessions; choose a session to view its comments or reopen it. Reopened direct
+Neovim sessions render saved comments as dashed note cards below their original
+file/line locations. The draft editor keeps its solid border while you type.
 
 The key is a two-key chord rather than plain `C`, so regular editor keystrokes
 remain intact. Custom commands that launch Neovim do not currently get automatic
-cursor detection; they can still save comments with a manually entered location.
+cursor detection; add a reference manually when needed.
 
 ## Settings
 
